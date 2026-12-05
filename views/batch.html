@@ -1,0 +1,35 @@
+{{template "queue-dashboard::layout" .}}
+{{define "page-title"}}Batch details{{end}}
+{{define "page-meta"}}<meta http-equiv="refresh" content="5">{{end}}
+{{define "content"}}
+<main class="detail-main">
+    <a class="back" href="{{route "queue-dashboard.show" "tab" "batches"}}#job-lists">&larr; Batches</a>
+    <div class="heading detail-heading"><div><p class="eyebrow">Batch details</p><h1>{{.Batch.Label}}</h1><p class="subtitle mono">{{.Batch.ID}}</p></div><span class="status {{.Batch.StatusClass}}">{{.Batch.Status}}</span></div>
+    {{with session "queue-dashboard-status"}}<p class="alert alert-success" role="status">{{.}}</p>{{end}}
+    {{if .ActionError}}<p class="alert" role="alert">{{.ActionError}}</p>{{end}}
+    <section class="panel">
+        <div class="panel-heading"><div><h2>Progress</h2><p class="muted">Refreshes every 5 seconds</p></div>
+            <div class="actions">
+                {{if .CanRetry}}<form method="post" action="{{route "queue-dashboard.batch.retry" "batch" .Batch.ID}}">{{csrfField}}<button class="button" type="submit">Retry failed jobs</button></form>{{end}}
+                {{if and (not .Batch.Cancelled) (not .Batch.Finished)}}<form method="post" action="{{route "queue-dashboard.batch.cancel" "batch" .Batch.ID}}">{{csrfField}}<button class="button button-secondary" type="submit">Cancel batch</button></form>{{end}}
+            </div>
+        </div>
+        <dl class="details">
+            <div><dt>Progress</dt><dd><div class="progress-cell"><progress max="100" value="{{.Batch.Progress}}">{{.Batch.Progress}}%</progress>{{.Batch.Progress}}%</div></dd></div>
+            <div><dt>Total jobs</dt><dd>{{.Batch.TotalJobs}}</dd></div><div><dt>Pending jobs</dt><dd>{{.Batch.PendingJobs}}</dd></div><div><dt>Failed jobs</dt><dd>{{.Batch.FailedJobs}}</dd></div>
+            <div><dt>Created (UTC)</dt><dd>{{.Batch.CreatedAt.UTC.Format "2006-01-02 15:04:05"}}</dd></div>
+            {{with .Batch.FinishedAt}}<div><dt>Finished (UTC)</dt><dd>{{.UTC.Format "2006-01-02 15:04:05"}}</dd></div>{{end}}
+            {{with .Batch.CancelledAt}}<div><dt>Cancelled (UTC)</dt><dd>{{.UTC.Format "2006-01-02 15:04:05"}}</dd></div>{{end}}
+        </dl>
+        {{if .Batch.Cancelled}}<p class="table-note muted">Cancelled batches cannot be retried. Jobs not yet started will be skipped by workers.</p>{{end}}
+    </section>
+    <section class="panel">
+        <div class="panel-heading"><div><h2>Batch jobs</h2><p class="muted">Member status and available job details</p></div></div>
+        {{if .Members}}<div class="table-wrap"><table aria-label="Batch jobs">
+            <thead><tr><th scope="col">Job</th><th scope="col">Job ID</th><th scope="col">Status</th></tr></thead>
+            <tbody>{{range .Members}}<tr><td>{{if .Failed}}<a href="{{route "queue-dashboard.failure" "job" .JobID}}">{{if .Name}}{{.Name}}{{else}}View failure{{end}}</a>{{else if .CompletedID}}<a href="{{route "queue-dashboard.completed" "job" .CompletedID}}">{{.Name}}</a>{{else if .Reference}}<a href="{{route "queue-dashboard.job" "target" .Target "job" .Reference}}">{{.Name}}</a>{{else}}{{if .Name}}{{.Name}}{{else}}Unavailable{{end}}{{end}}</td><td class="mono">{{.JobID}}</td><td>{{.Status}}</td></tr>{{end}}</tbody>
+        </table></div>{{else}}<p class="empty">No batch jobs on this page.</p>{{end}}
+        <nav class="pagination" aria-label="Batch jobs pages"><span>{{if .Previous}}<a href="{{route "queue-dashboard.batch" "batch" .Batch.ID "page" .Previous}}">&larr; Previous</a>{{end}}</span><span>Page {{.Page}}</span><span>{{if .Next}}<a href="{{route "queue-dashboard.batch" "batch" .Batch.ID "page" .Next}}">Next &rarr;</a>{{end}}</span></nav>
+    </section>
+</main>
+{{end}}

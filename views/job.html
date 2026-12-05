@@ -1,0 +1,22 @@
+{{template "queue-dashboard::layout" .}}
+{{define "page-title"}}Queued job{{end}}
+{{define "content"}}
+<main class="detail-main">
+    <a class="back" href="{{route "queue-dashboard.show" "tab" "queued"}}#job-lists">&larr; Queued jobs</a>
+    <div class="heading detail-heading">
+        <div><p class="eyebrow">Job details</p><h1>Queued job</h1><p class="subtitle">Inspect the job currently in your queue.</p></div>
+        <span class="status {{if eq .Job.State "Running"}}status-running{{else if eq .Job.State "Delayed"}}status-delayed{{else}}status-pending{{end}}">{{.Job.State}}</span>
+    </div>
+    <section class="panel">
+        <div class="panel-heading"><div><h2>Job information</h2><p class="muted">Details and timing</p></div></div>
+        <dl class="details">
+            <div><dt>Job</dt><dd>{{.Job.Name}}</dd></div><div><dt>Job ID</dt><dd class="mono">{{.Job.ID}}</dd></div>
+            <div><dt>Connection / queue</dt><dd>{{.Connection}} / {{.Queue}}</dd></div>
+            <div><dt>Status</dt><dd>{{.Job.State}}</dd></div><div><dt>Attempts</dt><dd>{{.Job.Attempts}}</dd></div>
+            <div><dt>Created (UTC)</dt><dd>{{.Job.CreatedAt.UTC.Format "2006-01-02 15:04:05"}}</dd></div>
+            <div><dt>Available (UTC)</dt><dd>{{.Job.AvailableAt.UTC.Format "2006-01-02 15:04:05"}}</dd></div>
+        </dl>
+    </section>
+    <section class="panel"><div class="panel-heading"><div><h2>Parameters</h2><p class="muted">Data passed to this job</p></div></div><div class="code-wrap"><pre>{{.Job.Parameters}}</pre></div></section>
+</main>
+{{end}}

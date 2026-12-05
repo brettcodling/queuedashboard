@@ -1,0 +1,21 @@
+{{template "queue-dashboard::layout" .}}
+{{define "page-title"}}Completed job{{end}}
+{{define "content"}}
+<main class="detail-main">
+    <a class="back" href="{{route "queue-dashboard.show" "tab" "completed"}}#job-lists">&larr; Completed jobs</a>
+    <div class="heading detail-heading">
+        <div><p class="eyebrow">Job details</p><h1>Completed job</h1><p class="subtitle">Inspect a successfully processed job.</p></div>
+        <span class="status status-completed">Completed</span>
+    </div>
+    <section class="panel">
+        <div class="panel-heading"><div><h2>Job information</h2><p class="muted">Details and timing</p></div></div>
+        <dl class="details">
+            <div><dt>Job</dt><dd>{{.Name}}</dd></div><div><dt>Job ID</dt><dd class="mono">{{.JobID}}</dd></div>
+            <div><dt>Connection / queue</dt><dd>{{.Connection}} / {{.Queue}}</dd></div>
+            <div><dt>Attempt</dt><dd>{{.Attempt}}</dd></div><div><dt>Duration</dt><dd>{{.Duration}}</dd></div>
+            <div><dt>Completed (UTC)</dt><dd>{{.CompletedAt.UTC.Format "2006-01-02 15:04:05"}}</dd></div>
+        </dl>
+    </section>
+    <section class="panel"><div class="panel-heading"><div><h2>Parameters</h2><p class="muted">Data passed to this job</p></div></div><div class="code-wrap"><pre>{{.DisplayParameters}}</pre></div></section>
+</main>
+{{end}}

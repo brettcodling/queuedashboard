@@ -1,0 +1,25 @@
+{{template "queue-dashboard::layout" .}}
+{{define "page-title"}}Failed job{{end}}
+{{define "content"}}
+<main class="detail-main">
+    <a class="back" href="{{route "queue-dashboard.show" "tab" "failed"}}#job-lists">&larr; Failed jobs</a>
+    <div class="heading detail-heading">
+        <div><p class="eyebrow">Job details</p><h1>Failed job</h1><p class="subtitle">Review the failure and retry when ready.</p></div>
+        <span class="status status-failed">Failed</span>
+    </div>
+    {{if .RetryError}}<p class="alert" role="alert">{{.RetryError}}</p>{{end}}
+    <section class="panel">
+        <div class="panel-heading"><div><h2>Job information</h2><p class="muted">Details and timing</p></div>
+            <form method="post" action="{{route "queue-dashboard.retry" "job" .Job.ID}}">{{csrfField}}<button class="button" type="submit">Retry job</button></form>
+        </div>
+        <dl class="details">
+            <div><dt>Job</dt><dd>{{.Details.Name}}</dd></div><div><dt>Job ID</dt><dd class="mono">{{.Job.ID}}</dd></div>
+            <div><dt>Connection / queue</dt><dd>{{.Job.Connection}} / {{.Job.Queue}}</dd></div>
+            <div><dt>Attempts</dt><dd>{{if .Attempt}}{{.Attempt}}{{else}}Unavailable{{end}}</dd></div>
+            <div><dt>Failed (UTC)</dt><dd>{{.Job.FailedAt.UTC.Format "2006-01-02 15:04:05"}}</dd></div>
+        </dl>
+    </section>
+    <section class="panel"><div class="panel-heading"><div><h2>Failure reason</h2><p class="muted">Error returned by the worker</p></div></div><div class="code-wrap"><pre class="failure-code">{{.Job.Error}}</pre></div></section>
+    <section class="panel"><div class="panel-heading"><div><h2>Parameters</h2><p class="muted">Data passed to this job</p></div></div><div class="code-wrap"><pre>{{.Details.Parameters}}</pre></div></section>
+</main>
+{{end}}

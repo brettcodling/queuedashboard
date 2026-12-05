@@ -1,0 +1,88 @@
+{{template "queue-dashboard::layout" .}}
+{{define "page-title"}}Overview{{end}}
+{{define "page-meta"}}<meta http-equiv="refresh" content="5">{{end}}
+{{define "content"}}
+<main>
+    <div class="heading">
+        <div><p class="eyebrow">Queue dashboard</p><h1>Queue overview</h1><p class="subtitle">Monitor your workload and recent job activity.</p></div>
+        <span class="refresh">Auto-refresh · 5 seconds</span>
+    </div>
+    {{with session "queue-dashboard-status"}}<p class="alert alert-success" role="status">{{.}}</p>{{end}}
+    {{range .Queues}}
+    <section class="panel" aria-label="Queue {{.Queue}}">
+        <div class="panel-heading"><div><h2>{{.Queue}}</h2><p class="muted">Queue activity</p></div><span class="count">Connection: {{.Connection}}</span></div>
+        {{if .Available}}
+        <div class="metrics">
+            <div class="metric"><span>Pending</span><strong>{{.Sizes.Pending}}</strong></div>
+            <div class="metric"><span>Running</span><strong>{{.Sizes.Reserved}}</strong></div>
+            <div class="metric"><span>Delayed</span><strong>{{.Sizes.Delayed}}</strong></div>
+            <div class="metric"><span>Total</span><strong>{{.Sizes.Total}}</strong></div>
+        </div>
+        {{else}}<p class="empty">Queue counts are not available for this driver.</p>{{end}}
+    </section>
+    {{end}}
+
+    <nav id="job-lists" class="tabs" aria-label="Job lists">
+        <a class="tab" href="{{route "queue-dashboard.show" "tab" "queued"}}#job-lists"{{if eq .Tab "queued"}} aria-current="page"{{end}}>Queued</a>
+        <a class="tab" href="{{route "queue-dashboard.show" "tab" "completed"}}#job-lists"{{if eq .Tab "completed"}} aria-current="page"{{end}}>Completed{{if .HistoryAvailable}} <span class="tab-count">{{.CompletedCount}}</span>{{end}}</a>
+        <a class="tab" href="{{route "queue-dashboard.show" "tab" "failed"}}#job-lists"{{if eq .Tab "failed"}} aria-current="page"{{end}}>Failed{{if .FailedAvailable}} <span class="tab-count">{{.FailedCount}}</span>{{end}}</a>
+        <a class="tab" href="{{route "queue-dashboard.show" "tab" "batches"}}#job-lists"{{if eq .Tab "batches"}} aria-current="page"{{end}}>Batches{{if .BatchesAvailable}} <span class="tab-count">{{.BatchCount}}</span>{{end}}</a>
+    </nav>
+
+    {{if eq .Tab "queued"}}
+    {{range .Queues}}
+    <section class="panel" aria-label="Queued jobs for {{.Queue}}">
+        <div class="panel-heading"><div><h2>Queued jobs</h2><p class="muted">Pending, running and delayed jobs</p></div><span class="count">{{.Connection}} / {{.Queue}}</span></div>
+        {{if .Inspect}}
+            {{if .Jobs}}
+            <div class="table-wrap"><table aria-label="Queued jobs for {{.Queue}}">
+                <thead><tr><th scope="col">Job</th><th scope="col">ID</th><th scope="col">Status</th><th scope="col">Attempts</th></tr></thead>
+                <tbody>{{range .Jobs}}<tr><td><a href="{{route "queue-dashboard.job" "target" .Target "job" .Reference}}">{{.Name}}</a></td><td class="mono">{{.ID}}</td><td><span class="status {{if eq .State "Running"}}status-running{{else if eq .State "Delayed"}}status-delayed{{else}}status-pending{{end}}">{{.State}}</span></td><td>{{.Attempts}}</td></tr>{{end}}</tbody>
+            </table></div>
+            {{else}}<p class="empty">{{if .Pages.Previous}}No queued jobs on this page.{{else}}No queued jobs.{{end}}</p>{{end}}
+            <nav class="pagination" aria-label="Queued jobs pages for {{.Connection}} / {{.Queue}}"><span>{{if .Pages.Previous}}<a href="{{route "queue-dashboard.show" "tab" "queued" "queued_target" .Target "queued_page" .Pages.Previous}}#job-lists">&larr; Previous</a>{{end}}</span><span>Page {{.Pages.Page}}</span><span>{{if .Pages.Next}}<a href="{{route "queue-dashboard.show" "tab" "queued" "queued_target" .Target "queued_page" .Pages.Next}}#job-lists">Next &rarr;</a>{{end}}</span></nav>
+        {{else}}<p class="empty">Job listing is not enabled for this queue or its driver is unsupported.</p>{{end}}
+    </section>
+    {{end}}
+    {{else if eq .Tab "completed"}}
+    <section class="panel">
+        <div class="panel-heading"><div><h2>Completed jobs</h2><p class="muted">Recently processed successfully</p></div>{{if .HistoryAvailable}}<span class="count">{{.CompletedCount}} stored across all connections</span>{{end}}</div>
+        {{if .HistoryAvailable}}
+            {{if .Completed}}
+            <div class="table-wrap"><table aria-label="Completed jobs">
+                <thead><tr><th scope="col">Job</th><th scope="col">Job ID</th><th scope="col">Connection</th><th scope="col">Queue</th><th scope="col">Completed (UTC)</th></tr></thead>
+                <tbody>{{range .Completed}}<tr><td><a href="{{route "queue-dashboard.completed" "job" .ID}}">{{.Name}}</a></td><td class="mono">{{.JobID}}</td><td>{{.Connection}}</td><td>{{.Queue}}</td><td>{{.CompletedAt.UTC.Format "2006-01-02 15:04:05"}}</td></tr>{{end}}</tbody>
+            </table></div>
+            {{else}}<p class="empty">{{if .CompletedCount}}No completed jobs on this page.{{else}}No completed jobs recorded yet.{{end}}</p>{{end}}
+            <nav class="pagination" aria-label="Completed jobs pages"><span>{{if .JobPages.Previous}}<a href="{{route "queue-dashboard.show" "tab" "completed" "page" .JobPages.Previous}}#job-lists">&larr; Previous</a>{{end}}</span><span>Page {{.JobPages.Page}}</span><span>{{if .JobPages.Next}}<a href="{{route "queue-dashboard.show" "tab" "completed" "page" .JobPages.Next}}#job-lists">Next &rarr;</a>{{end}}</span></nav>
+        {{else}}<p class="empty">Completed-job history is not set up. Run the database migrations to enable it.</p>{{end}}
+    </section>
+    {{else if eq .Tab "failed"}}
+    <section class="panel">
+        <div class="panel-heading"><div><h2>Recent failures</h2><p class="muted">Jobs that need your attention</p></div>{{if .FailedAvailable}}<span class="count">{{.FailedCount}} stored across all connections</span>{{end}}</div>
+        {{if .FailedAvailable}}
+            {{if .Failures}}
+            <div class="table-wrap"><table aria-label="Recent failures">
+                <thead><tr><th scope="col">Job</th><th scope="col">Job ID</th><th scope="col">Connection</th><th scope="col">Queue</th><th scope="col">Attempts</th><th scope="col">Failed at (UTC)</th></tr></thead>
+                <tbody>{{range .Failures}}<tr><td><a href="{{route "queue-dashboard.failure" "job" .JobID}}">{{.Name}}</a></td><td class="mono">{{.JobID}}</td><td>{{.Connection}}</td><td>{{.Queue}}</td><td>{{if .Attempt}}{{.Attempt}}{{else}}Unavailable{{end}}</td><td>{{.FailedAt.UTC.Format "2006-01-02 15:04:05"}}</td></tr>{{end}}</tbody>
+            </table></div>
+            {{else}}<p class="empty">{{if .FailedCount}}No failed jobs on this page.{{else}}No stored failed jobs.{{end}}</p>{{end}}
+            <nav class="pagination" aria-label="Failed jobs pages"><span>{{if .JobPages.Previous}}<a href="{{route "queue-dashboard.show" "tab" "failed" "page" .JobPages.Previous}}#job-lists">&larr; Previous</a>{{end}}</span><span>Page {{.JobPages.Page}}</span><span>{{if .JobPages.Next}}<a href="{{route "queue-dashboard.show" "tab" "failed" "page" .JobPages.Next}}#job-lists">Next &rarr;</a>{{end}}</span></nav>
+        {{else}}<p class="empty">Failed job storage is not configured. Laravel Cloud failures are available in its own dashboard.</p>{{end}}
+    </section>
+    {{else if eq .Tab "batches"}}
+    <section class="panel">
+        <div class="panel-heading"><div><h2>Batches</h2><p class="muted">Groups of jobs and their progress</p></div>{{if .BatchesAvailable}}<span class="count">{{.BatchCount}} stored</span>{{end}}</div>
+        {{if .BatchesAvailable}}
+            {{if .Batches}}
+            <div class="table-wrap"><table aria-label="Job batches">
+                <thead><tr><th scope="col">Batch</th><th scope="col">Status</th><th scope="col">Progress</th><th scope="col">Jobs</th><th scope="col">Failed</th><th scope="col">Created (UTC)</th></tr></thead>
+                <tbody>{{range .Batches}}<tr><td><a href="{{route "queue-dashboard.batch" "batch" .ID}}">{{.Label}}</a><div class="muted mono">{{.ID}}</div></td><td><span class="status {{.StatusClass}}">{{.Status}}</span></td><td><div class="progress-cell"><progress max="100" value="{{.Progress}}" aria-label="{{.Label}} progress">{{.Progress}}%</progress><span>{{.Progress}}%</span></div></td><td>{{.TotalJobs}}</td><td>{{.FailedJobs}}</td><td>{{.CreatedAt.UTC.Format "2006-01-02 15:04:05"}}</td></tr>{{end}}</tbody>
+            </table></div>
+            {{else}}<p class="empty">{{if .BatchCount}}No batches on this page.{{else}}No batches recorded yet.{{end}}</p>{{end}}
+            <nav class="pagination" aria-label="Batch pages"><span>{{if .BatchPrevious}}<a href="{{route "queue-dashboard.show" "tab" "batches" "batch_page" .BatchPrevious}}#job-lists">&larr; Previous</a>{{end}}</span><span>Page {{.BatchPage}}</span><span>{{if .BatchNext}}<a href="{{route "queue-dashboard.show" "tab" "batches" "batch_page" .BatchNext}}#job-lists">Next &rarr;</a>{{end}}</span></nav>
+        {{else}}<p class="empty">Batch storage is not set up. Run the queue table migrations to enable it.</p>{{end}}
+    </section>
+    {{end}}
+</main>
+{{end}}
